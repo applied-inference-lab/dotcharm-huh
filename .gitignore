@@ -1,0 +1,16 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.nupkg
+*.snupkg
+nupkgs/
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# Reference upstream clone & temporary captures
+reference/
+*.tmp

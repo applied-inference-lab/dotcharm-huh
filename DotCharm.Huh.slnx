@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/BubbleTeaEmbedded/BubbleTeaEmbedded.csproj" />
+    <Project Path="samples/BurgerOrder/BurgerOrder.csproj" />
+    <Project Path="samples/DynamicBindings/DynamicBindings.csproj" />
+    <Project Path="samples/LayoutsShowcase/LayoutsShowcase.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/DotCharm.Huh/DotCharm.Huh.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotCharm.Huh.Tests/DotCharm.Huh.Tests.csproj" />
+  </Folder>
+</Solution>
