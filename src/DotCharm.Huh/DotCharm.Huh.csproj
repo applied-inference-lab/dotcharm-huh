@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageId>DotCharm.Huh</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Authors>Applied Inference Lab</Authors>
     <Company>Applied Inference Lab</Company>
     <Description>A .NET 11 feature-for-feature port of Charmbracelet's Huh: interactive terminal forms, prompts, layouts, themes, validation, and spinners built on DotCharm.BubbleTea, DotCharm.Bubbles, DotCharm.Lipgloss, and DotCharm.Harmonica.</Description>
