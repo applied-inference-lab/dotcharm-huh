@@ -117,21 +117,46 @@ public sealed class HuhUnitTests
         Assert.Equal(FormState.Normal, form.State);
         Assert.NotEmpty(form.Errors());
 
-        // Type name and advance
+        // Type name and advance synchronously to Group 2
         form.Update(new KeyPressMsg(new Key(Text: "B")));
-        var (_, cmd1) = form.Update(new NextFieldMsg());
-        Assert.IsType<NextGroupMsg>(cmd1?.Invoke());
-        form.Update(new NextGroupMsg());
+        form.Update(new NextFieldMsg());
 
-        // Accept confirm and finish form
+        // Accept confirm and finish form synchronously
         form.Update(new KeyPressMsg(new Key(Text: "y")));
-        var (_, cmd2) = form.Update(new NextFieldMsg());
-        Assert.IsType<NextGroupMsg>(cmd2?.Invoke());
-        form.Update(new NextGroupMsg());
+        form.Update(new NextFieldMsg());
 
         Assert.Equal(FormState.Completed, form.State);
         Assert.Equal("B", form.GetString("name"));
         Assert.True(form.GetBool("ok"));
+    }
+
+    [Fact]
+    public void Form_TabNavigationIsSynchronousAcrossMultipleSelects()
+    {
+        var form = Form.NewForm(
+            Form.NewGroup(
+                Form.NewSelect<string>().Key("s1").Title("First")
+                    .Options(HuhOptions.NewOption("A", "a")),
+                Form.NewSelect<string>().Key("s2").Title("Second")
+                    .Options(HuhOptions.NewOption("B", "b"))
+            )
+        );
+
+        form.Init();
+        var view1 = form.RenderView();
+        // Press Tab once: should immediately focus "Second" in the same Update call
+        form.Update(new KeyPressMsg(new Key(Code: KeyCode.Tab)));
+        var view2 = form.RenderView();
+        Assert.NotEqual(view1, view2);
+
+        // Press Shift+Tab: should immediately go back to "First"
+        form.Update(new KeyPressMsg(new Key(Code: KeyCode.Tab, Mod: KeyMod.Shift)));
+        Assert.Equal(view1, form.RenderView());
+
+        // Press Tab to "Second", then Enter on last field to submit immediately
+        form.Update(new KeyPressMsg(new Key(Code: KeyCode.Tab)));
+        form.Update(new KeyPressMsg(new Key(Code: KeyCode.Enter)));
+        Assert.Equal(FormState.Completed, form.State);
     }
 
     [Fact]
@@ -155,39 +180,14 @@ public sealed class HuhUnitTests
             ).WithHideFunc(() => country != "US")
         );
 
-        static void Dispatch(Form f, Cmd? cmd)
-        {
-            if (cmd is null) return;
-            var msg = cmd();
-            if (msg is null) return;
-            var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-            var prop = msg.GetType().GetProperties(flags)
-                .FirstOrDefault(p => typeof(IEnumerable<Cmd>).IsAssignableFrom(p.PropertyType));
-            var field = msg.GetType().GetFields(flags)
-                .FirstOrDefault(fl => typeof(IEnumerable<Cmd>).IsAssignableFrom(fl.FieldType));
-            if (prop?.GetValue(msg) is IEnumerable<Cmd> pCmds)
-            {
-                foreach (var c in pCmds) Dispatch(f, c);
-            }
-            else if (field?.GetValue(msg) is IEnumerable<Cmd> fCmds)
-            {
-                foreach (var c in fCmds) Dispatch(f, c);
-            }
-            else
-            {
-                var (_, nextCmd) = f.Update(msg);
-                Dispatch(f, nextCmd);
-            }
-        }
-
-        Dispatch(form, form.Init());
-        Dispatch(form, form.Update(new UpdateFieldMsg()).Command);
+        form.Init();
         var viewUS = form.RenderView();
         Assert.Contains("Region in US", viewUS);
 
-        country = "CA";
-        Dispatch(form, form.Update(new UpdateFieldMsg()).Command);
+        // Pressing Down in Country immediately updates Country to "CA" and re-evaluates Region
+        form.Update(new KeyPressMsg(new Key(Code: KeyCode.Down)));
         Assert.Contains("Region in CA", form.RenderView());
+        Assert.Contains("ON", form.RenderView());
     }
 
     [Fact]

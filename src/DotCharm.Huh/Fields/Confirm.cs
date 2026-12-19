@@ -312,7 +312,7 @@ public sealed class Confirm : IField
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.Confirm;
+        _keymap = keyMap.Confirm.Clone();
         return this;
     }
 

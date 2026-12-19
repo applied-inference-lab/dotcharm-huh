@@ -85,6 +85,9 @@ public sealed class Select<T> : IField where T : notnull
         return this;
     }
 
+    public Select<T> TitleFunc(Func<string> func, Func<object?> bindings)
+        => TitleFunc(func, (object?)bindings);
+
     public Select<T> Description(string description)
     {
         _description.Value = description;
@@ -115,6 +118,9 @@ public sealed class Select<T> : IField where T : notnull
         _options.Bindings = bindings;
         return this;
     }
+
+    public Select<T> OptionsFunc(Func<IReadOnlyList<Option<T>>> func, Func<object?> bindings)
+        => OptionsFunc(func, (object?)bindings);
 
     public Select<T> Inline(bool inline = true)
     {
@@ -389,8 +395,7 @@ public sealed class Select<T> : IField where T : notnull
             _title.BindingsHash = th;
             if (!_title.LoadFromCache())
             {
-                var fn = _title.Func!;
-                cmds.Add(() => new UpdateTitleMsg(_id, th, fn()));
+                _title.Update(_title.Func!());
             }
         }
         var (ud, dh) = _description.ShouldUpdate();
@@ -399,8 +404,7 @@ public sealed class Select<T> : IField where T : notnull
             _description.BindingsHash = dh;
             if (!_description.LoadFromCache())
             {
-                var fn = _description.Func!;
-                cmds.Add(() => new UpdateDescriptionMsg(_id, dh, fn()));
+                _description.Update(_description.Func!());
             }
         }
         var (uo, oh) = _options.ShouldUpdate();
@@ -409,13 +413,9 @@ public sealed class Select<T> : IField where T : notnull
             _options.BindingsHash = oh;
             if (!_options.LoadFromCache())
             {
-                var fn = _options.Func!;
-                cmds.Add(() => new UpdateOptionsMsg<T>(_id, oh, fn()));
+                _options.Update(_options.Func!());
             }
-            else
-            {
-                SetOptions(_options.Value);
-            }
+            SetOptions(_options.Value);
         }
     }
 
@@ -536,7 +536,7 @@ public sealed class Select<T> : IField where T : notnull
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.Select;
+        _keymap = keyMap.Select.Clone();
         return this;
     }
 

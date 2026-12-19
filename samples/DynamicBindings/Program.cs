@@ -21,10 +21,10 @@ var form = Form.NewForm(
                 HuhOptions.NewOption("Japan", "Japan")
             ),
         Form.NewSelect<string>()
-            .TitleFunc(() => $"Region in {country}", (Func<object?>)(() => country))
+            .TitleFunc(() => $"Region in {country}", () => country)
             .OptionsFunc(() => regionsByCountry[country]
                 .Select(r => HuhOptions.NewOption(r, r))
-                .ToList(), (Func<object?>)(() => country))
+                .ToList(), () => country)
             .Value(() => region, v => region = v)
     )
 ).WithTheme(Themes.Catppuccin);

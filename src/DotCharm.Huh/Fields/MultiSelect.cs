@@ -476,7 +476,7 @@ public sealed class MultiSelect<T> : IField where T : notnull
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.MultiSelect;
+        _keymap = keyMap.MultiSelect.Clone();
         return this;
     }
 

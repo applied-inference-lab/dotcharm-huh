@@ -345,7 +345,7 @@ public sealed class FilePicker : IField
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.FilePicker;
+        _keymap = keyMap.FilePicker.Clone();
         UpdateKeymapForPicking();
         return this;
     }

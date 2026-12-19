@@ -204,6 +204,8 @@ public sealed class Group : IModel
         foreach (var f in _selector.Items)
         {
             cmds.Add(f.Init());
+            var (_, uCmd) = f.Update(new UpdateFieldMsg());
+            if (uCmd is not null) cmds.Add(uCmd);
         }
         return HuhCommands.Batch(cmds.ToArray());
     }
@@ -228,35 +230,21 @@ public sealed class Group : IModel
         switch (msg)
         {
             case NextFieldMsg:
-                var blurCmd = _selector.Selected().Blur();
-                if (blurCmd is not null) cmds.Add(blurCmd);
-
-                if (_selector.Selected().Error() is not null)
-                {
-                    cmds.Add(_selector.Selected().Focus());
-                    return (this, HuhCommands.Batch(cmds.ToArray()));
-                }
-
-                if (_selector.OnLast() || !TryFocusNextNonSkipped(cmds))
-                {
-                    return (this, HuhCommands.NextGroup);
-                }
-                cmds.Add(HuhCommands.UpdateField);
-                return (this, HuhCommands.Batch(cmds.ToArray()));
+                return HandleNextField(cmds);
 
             case PrevFieldMsg:
-                var bCmd = _selector.Selected().Blur();
-                if (bCmd is not null) cmds.Add(bCmd);
-
-                if (_selector.OnFirst() || !TryFocusPrevNonSkipped(cmds))
-                {
-                    return (this, HuhCommands.PrevGroup);
-                }
-                cmds.Add(HuhCommands.UpdateField);
-                return (this, HuhCommands.Batch(cmds.ToArray()));
+                return HandlePrevField(cmds);
         }
 
         var (_, fCmd) = _selector.Selected().Update(msg);
+        if (ReferenceEquals(fCmd, HuhCommands.NextField))
+        {
+            return HandleNextField(cmds);
+        }
+        if (ReferenceEquals(fCmd, HuhCommands.PrevField))
+        {
+            return HandlePrevField(cmds);
+        }
         if (fCmd is not null) cmds.Add(fCmd);
 
         // Broadcast non-key updates (UpdateFieldMsg, BackgroundColorMsg, UpdateTitleMsg, etc.) to sibling fields
@@ -269,7 +257,50 @@ public sealed class Group : IModel
                 if (sCmd is not null) cmds.Add(sCmd);
             }
         }
+        else if (msg is KeyPressMsg)
+        {
+            // Re-evaluate dynamic bindings on sibling fields immediately when user interacts
+            var updateMsg = new UpdateFieldMsg();
+            for (var i = 0; i < _selector.Total; i++)
+            {
+                if (i == _selector.Index) continue;
+                var (_, sCmd) = _selector.Get(i).Update(updateMsg);
+                if (sCmd is not null) cmds.Add(sCmd);
+            }
+        }
 
+        return (this, HuhCommands.Batch(cmds.ToArray()));
+    }
+
+    private (IModel Model, Cmd? Command) HandleNextField(List<Cmd?> cmds)
+    {
+        var blurCmd = _selector.Selected().Blur();
+        if (blurCmd is not null) cmds.Add(blurCmd);
+
+        if (_selector.Selected().Error() is not null)
+        {
+            cmds.Add(_selector.Selected().Focus());
+            return (this, HuhCommands.Batch(cmds.ToArray()));
+        }
+
+        if (_selector.OnLast() || !TryFocusNextNonSkipped(cmds))
+        {
+            return (this, HuhCommands.NextGroup);
+        }
+        cmds.Add(HuhCommands.UpdateField);
+        return (this, HuhCommands.Batch(cmds.ToArray()));
+    }
+
+    private (IModel Model, Cmd? Command) HandlePrevField(List<Cmd?> cmds)
+    {
+        var bCmd = _selector.Selected().Blur();
+        if (bCmd is not null) cmds.Add(bCmd);
+
+        if (_selector.OnFirst() || !TryFocusPrevNonSkipped(cmds))
+        {
+            return (this, HuhCommands.PrevGroup);
+        }
+        cmds.Add(HuhCommands.UpdateField);
         return (this, HuhCommands.Batch(cmds.ToArray()));
     }
 
@@ -303,7 +334,13 @@ public sealed class Group : IModel
 
     private HuhStyles ActiveStyles() => (_theme ?? Themes.Charm).Theme(_hasDarkBg);
 
-    public string RenderView()
+    internal int RawHeight()
+    {
+        var content = RenderBody() + RenderFooter(ActiveStyles());
+        return content.Split('\n').Length;
+    }
+
+    private string RenderBody()
     {
         var styles = ActiveStyles();
         var sb = new StringBuilder();
@@ -336,18 +373,11 @@ public sealed class Group : IModel
                 }
             }
         }
+        return sb.ToString();
+    }
 
-        var body = sb.ToString();
-        if (_height > 0)
-        {
-            _viewport.SetWidth(Math.Max(1, _width));
-            _viewport.SetHeight(_height);
-            _viewport.SetContent(body);
-            _scrollSpring.Update(ref _scrollY, ref _scrollVel, _viewport.YOffset);
-            _viewport.SetYOffset((int)Math.Round(_scrollY));
-            body = _viewport.View();
-        }
-
+    private string RenderFooter(HuhStyles styles)
+    {
         var footer = new StringBuilder();
         var errors = Errors();
         if (_showErrors && errors.Count > 0)
@@ -355,6 +385,7 @@ public sealed class Group : IModel
             footer.Append('\n');
             footer.Append(styles.Focused.ErrorMessage.Render(errors[0].Message));
         }
+        var focused = FocusedField;
         if (_showHelp && _active && focused is not null)
         {
             var binds = focused.KeyBinds();
@@ -362,6 +393,30 @@ public sealed class Group : IModel
             {
                 footer.Append('\n');
                 footer.Append(_help.ShortHelpView(binds));
+            }
+        }
+        return footer.ToString();
+    }
+
+    public string RenderView()
+    {
+        var styles = ActiveStyles();
+        var body = RenderBody();
+        var footer = RenderFooter(styles);
+
+        if (_height > 0)
+        {
+            var footerLines = string.IsNullOrEmpty(footer) ? 0 : footer.Split('\n').Length - 1;
+            var availHeight = Math.Max(1, _height - footerLines - styles.Group.Base.GetVerticalFrameSize());
+            var bodyLines = body.Split('\n').Length;
+            if (bodyLines > availHeight)
+            {
+                _viewport.SetWidth(Math.Max(1, _width));
+                _viewport.SetHeight(availHeight);
+                _viewport.SetContent(body);
+                _scrollSpring.Update(ref _scrollY, ref _scrollVel, _viewport.YOffset);
+                _viewport.SetYOffset((int)Math.Round(_scrollY));
+                body = _viewport.View();
             }
         }
 

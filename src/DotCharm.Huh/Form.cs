@@ -24,6 +24,9 @@ public sealed class Form : IModel
     private bool _aborted;
     private int _width = DefaultWidth;
     private int _height;
+    private int _autoHeight;
+    private bool _hasExplicitWidth;
+    private bool _hasExplicitHeight;
     private ITheme _theme = Themes.Charm;
     private bool _hasDarkBg = true;
     private HuhKeyMap _keymap = HuhKeyMap.NewDefaultKeyMap();
@@ -81,6 +84,7 @@ public sealed class Form : IModel
     public Form WithWidth(int width)
     {
         _width = width;
+        _hasExplicitWidth = true;
         SyncGroupSettings();
         return this;
     }
@@ -88,6 +92,7 @@ public sealed class Form : IModel
     public Form WithHeight(int height)
     {
         _height = height;
+        _hasExplicitHeight = true;
         SyncGroupSettings();
         return this;
     }
@@ -157,7 +162,8 @@ public sealed class Form : IModel
             g.WithShowHelp(_showHelp);
             g.WithShowErrors(_showErrors);
             g.WithWidth(_layout.GroupWidth(this, g, _width));
-            if (_height > 0) g.WithHeight(_height);
+            var effectiveH = _hasExplicitHeight ? _height : _autoHeight;
+            if (effectiveH > 0) g.WithHeight(effectiveH);
             g.SetActive(i == _selector.Index);
         }
 
@@ -205,8 +211,20 @@ public sealed class Form : IModel
                 break;
 
             case WindowSizeMsg ws:
-                if (_width == DefaultWidth) WithWidth(ws.Width);
-                if (_height == 0) WithHeight(ws.Height);
+                if (!_hasExplicitWidth)
+                {
+                    _width = Math.Max(1, ws.Width - 1);
+                }
+                if (!_hasExplicitHeight)
+                {
+                    var neededHeight = 0;
+                    foreach (var g in VisibleGroups())
+                    {
+                        neededHeight = Math.Max(neededHeight, g.RawHeight());
+                    }
+                    _autoHeight = Math.Min(neededHeight, Math.Max(1, ws.Height - 1));
+                }
+                SyncGroupSettings();
                 break;
 
             case KeyPressMsg keyMsg when KeyMatcher.Matches(keyMsg, _keymap.Quit):
@@ -216,29 +234,47 @@ public sealed class Form : IModel
                 return (this, CancelCmd ?? Tea.Quit);
 
             case NextGroupMsg:
-                if (!AdvanceGroup(1, cmds))
-                {
-                    CollectResults();
-                    _quitting = true;
-                    State = FormState.Completed;
-                    return (this, SubmitCmd ?? Tea.Quit);
-                }
-                SyncGroupSettings();
-                return (this, HuhCommands.Batch(cmds.ToArray()));
+                return HandleNextGroup(cmds);
 
             case PrevGroupMsg:
-                AdvanceGroup(-1, cmds);
-                SyncGroupSettings();
-                return (this, HuhCommands.Batch(cmds.ToArray()));
+                return HandlePrevGroup(cmds);
         }
 
         if (!_selector.Empty)
         {
             var (_, gCmd) = _selector.Selected().Update(msg);
+            if (ReferenceEquals(gCmd, HuhCommands.NextGroup))
+            {
+                return HandleNextGroup(cmds);
+            }
+            if (ReferenceEquals(gCmd, HuhCommands.PrevGroup))
+            {
+                return HandlePrevGroup(cmds);
+            }
             if (gCmd is not null) cmds.Add(gCmd);
         }
 
         CollectResults();
+        return (this, HuhCommands.Batch(cmds.ToArray()));
+    }
+
+    private (IModel Model, Cmd? Command) HandleNextGroup(List<Cmd?> cmds)
+    {
+        if (!AdvanceGroup(1, cmds))
+        {
+            CollectResults();
+            _quitting = true;
+            State = FormState.Completed;
+            return (this, SubmitCmd ?? Tea.Quit);
+        }
+        SyncGroupSettings();
+        return (this, HuhCommands.Batch(cmds.ToArray()));
+    }
+
+    private (IModel Model, Cmd? Command) HandlePrevGroup(List<Cmd?> cmds)
+    {
+        AdvanceGroup(-1, cmds);
+        SyncGroupSettings();
         return (this, HuhCommands.Batch(cmds.ToArray()));
     }
 

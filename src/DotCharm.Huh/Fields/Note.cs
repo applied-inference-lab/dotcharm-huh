@@ -207,7 +207,7 @@ public sealed class Note : IField
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.Note;
+        _keymap = keyMap.Note.Clone();
         return this;
     }
 

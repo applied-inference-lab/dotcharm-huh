@@ -16,6 +16,28 @@ public sealed class HuhKeyMap
     public SelectKeyMap Select { get; set; } = new();
     public TextKeyMap Text { get; set; } = new();
 
+    public HuhKeyMap Clone() => new()
+    {
+        Quit = CloneBinding(Quit),
+        Confirm = Confirm.Clone(),
+        FilePicker = FilePicker.Clone(),
+        Input = Input.Clone(),
+        MultiSelect = MultiSelect.Clone(),
+        Note = Note.Clone(),
+        Select = Select.Clone(),
+        Text = Text.Clone(),
+    };
+
+    internal static KeyBinding CloneBinding(KeyBinding b)
+    {
+        var copy = new KeyBinding();
+        if (b.Keys.Count > 0) copy.SetKeys([.. b.Keys]);
+        if (!string.IsNullOrEmpty(b.Help.Key) || !string.IsNullOrEmpty(b.Help.Desc))
+            copy.SetHelp(b.Help.Key, b.Help.Desc);
+        copy.SetEnabled(b.Enabled);
+        return copy;
+    }
+
     public static HuhKeyMap NewDefaultKeyMap() => new()
     {
         Quit = new KeyBinding(KeyBinding.WithKeys("ctrl+c")),
@@ -109,6 +131,14 @@ public sealed class InputKeyMap
     public KeyBinding Next { get; set; } = new();
     public KeyBinding Prev { get; set; } = new();
     public KeyBinding Submit { get; set; } = new();
+
+    public InputKeyMap Clone() => new()
+    {
+        AcceptSuggestion = HuhKeyMap.CloneBinding(AcceptSuggestion),
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+    };
 }
 
 public sealed class TextKeyMap
@@ -118,6 +148,15 @@ public sealed class TextKeyMap
     public KeyBinding NewLine { get; set; } = new();
     public KeyBinding Editor { get; set; } = new();
     public KeyBinding Submit { get; set; } = new();
+
+    public TextKeyMap Clone() => new()
+    {
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        NewLine = HuhKeyMap.CloneBinding(NewLine),
+        Editor = HuhKeyMap.CloneBinding(Editor),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+    };
 }
 
 public sealed class SelectKeyMap
@@ -136,6 +175,24 @@ public sealed class SelectKeyMap
     public KeyBinding SetFilter { get; set; } = new();
     public KeyBinding ClearFilter { get; set; } = new();
     public KeyBinding Submit { get; set; } = new();
+
+    public SelectKeyMap Clone() => new()
+    {
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Up = HuhKeyMap.CloneBinding(Up),
+        Down = HuhKeyMap.CloneBinding(Down),
+        HalfPageUp = HuhKeyMap.CloneBinding(HalfPageUp),
+        HalfPageDown = HuhKeyMap.CloneBinding(HalfPageDown),
+        GotoTop = HuhKeyMap.CloneBinding(GotoTop),
+        GotoBottom = HuhKeyMap.CloneBinding(GotoBottom),
+        Left = HuhKeyMap.CloneBinding(Left),
+        Right = HuhKeyMap.CloneBinding(Right),
+        Filter = HuhKeyMap.CloneBinding(Filter),
+        SetFilter = HuhKeyMap.CloneBinding(SetFilter),
+        ClearFilter = HuhKeyMap.CloneBinding(ClearFilter),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+    };
 }
 
 public sealed class MultiSelectKeyMap
@@ -155,6 +212,25 @@ public sealed class MultiSelectKeyMap
     public KeyBinding Submit { get; set; } = new();
     public KeyBinding SelectAll { get; set; } = new();
     public KeyBinding SelectNone { get; set; } = new();
+
+    public MultiSelectKeyMap Clone() => new()
+    {
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Up = HuhKeyMap.CloneBinding(Up),
+        Down = HuhKeyMap.CloneBinding(Down),
+        HalfPageUp = HuhKeyMap.CloneBinding(HalfPageUp),
+        HalfPageDown = HuhKeyMap.CloneBinding(HalfPageDown),
+        GotoTop = HuhKeyMap.CloneBinding(GotoTop),
+        GotoBottom = HuhKeyMap.CloneBinding(GotoBottom),
+        Toggle = HuhKeyMap.CloneBinding(Toggle),
+        Filter = HuhKeyMap.CloneBinding(Filter),
+        SetFilter = HuhKeyMap.CloneBinding(SetFilter),
+        ClearFilter = HuhKeyMap.CloneBinding(ClearFilter),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+        SelectAll = HuhKeyMap.CloneBinding(SelectAll),
+        SelectNone = HuhKeyMap.CloneBinding(SelectNone),
+    };
 }
 
 public sealed class FilePickerKeyMap
@@ -172,6 +248,23 @@ public sealed class FilePickerKeyMap
     public KeyBinding Prev { get; set; } = new();
     public KeyBinding Next { get; set; } = new();
     public KeyBinding Submit { get; set; } = new();
+
+    public FilePickerKeyMap Clone() => new()
+    {
+        Open = HuhKeyMap.CloneBinding(Open),
+        Close = HuhKeyMap.CloneBinding(Close),
+        GotoTop = HuhKeyMap.CloneBinding(GotoTop),
+        GotoBottom = HuhKeyMap.CloneBinding(GotoBottom),
+        PageUp = HuhKeyMap.CloneBinding(PageUp),
+        PageDown = HuhKeyMap.CloneBinding(PageDown),
+        Back = HuhKeyMap.CloneBinding(Back),
+        Select = HuhKeyMap.CloneBinding(Select),
+        Up = HuhKeyMap.CloneBinding(Up),
+        Down = HuhKeyMap.CloneBinding(Down),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Next = HuhKeyMap.CloneBinding(Next),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+    };
 }
 
 public sealed class NoteKeyMap
@@ -179,6 +272,13 @@ public sealed class NoteKeyMap
     public KeyBinding Next { get; set; } = new();
     public KeyBinding Prev { get; set; } = new();
     public KeyBinding Submit { get; set; } = new();
+
+    public NoteKeyMap Clone() => new()
+    {
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+    };
 }
 
 public sealed class ConfirmKeyMap
@@ -189,4 +289,14 @@ public sealed class ConfirmKeyMap
     public KeyBinding Submit { get; set; } = new();
     public KeyBinding Accept { get; set; } = new();
     public KeyBinding Reject { get; set; } = new();
+
+    public ConfirmKeyMap Clone() => new()
+    {
+        Next = HuhKeyMap.CloneBinding(Next),
+        Prev = HuhKeyMap.CloneBinding(Prev),
+        Toggle = HuhKeyMap.CloneBinding(Toggle),
+        Submit = HuhKeyMap.CloneBinding(Submit),
+        Accept = HuhKeyMap.CloneBinding(Accept),
+        Reject = HuhKeyMap.CloneBinding(Reject),
+    };
 }

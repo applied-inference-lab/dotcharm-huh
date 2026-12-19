@@ -369,7 +369,7 @@ public sealed class Input : IField
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.Input;
+        _keymap = keyMap.Input.Clone();
         return this;
     }
 

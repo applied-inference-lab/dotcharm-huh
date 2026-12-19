@@ -168,7 +168,7 @@ public sealed class Text : IField
 
     public Exception? Error() => _err;
     public bool Skip() => false;
-    public bool Zoom() => true;
+    public bool Zoom() => false;
 
     public IReadOnlyList<KeyBinding> KeyBinds() =>
         _externalEditor
@@ -343,7 +343,7 @@ public sealed class Text : IField
 
     public IField WithKeyMap(HuhKeyMap keyMap)
     {
-        _keymap = keyMap.Text;
+        _keymap = keyMap.Text.Clone();
         return this;
     }
 
